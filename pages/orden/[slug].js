@@ -242,7 +242,7 @@ export async function getStaticPaths() {
 export async function getStaticProps({ params }) {
   const order = await getOrder(params.slug)
   if (!order) return { notFound: true }
-  return { props: { order }, revalidate: 60 }
+  return { props: { order }, revalidate: 3600 }
 }
 
 // Simple line icons for the store buttons

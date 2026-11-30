@@ -105,5 +105,5 @@ export async function getStaticPaths() {
 export async function getStaticProps({ params }) {
   const comic = await getComic(params.slug)
   if (!comic) return { notFound: true }
-  return { props: { comic }, revalidate: 60 }
+  return { props: { comic }, revalidate: 3600 }
 }

@@ -288,7 +288,7 @@ export async function getStaticProps({ params }) {
     context = null
   }
 
-  return { props: { book, context }, revalidate: 60 }
+  return { props: { book, context }, revalidate: 3600 }
 }
 
 // Simple line icons for the "Where to buy it?" buttons

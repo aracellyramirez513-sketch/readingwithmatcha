@@ -163,5 +163,5 @@ export async function getStaticProps({ params }) {
 
   const seriesInUniverse = orders.filter(o => o.universeIds && o.universeIds.includes(universe.id))
 
-  return { props: { universe, seriesInUniverse }, revalidate: 60 }
+  return { props: { universe, seriesInUniverse }, revalidate: 3600 }
 }
