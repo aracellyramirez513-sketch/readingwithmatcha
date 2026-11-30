@@ -810,17 +810,28 @@ function AmazonFavorites({ books }) {
 
 export async function getStaticProps() {
   const { books, comics, corner, reading, orders } = await getAll()
-  // 4 random favorites that have an Amazon link. Picked here (not in the
-  // browser) so the server and the page show the same books. They change
-  // every time the site regenerates.
+  // 4 favorites that have an Amazon link, shuffled with a daily "seed"
+  // (Chile time). They change once a day, not on every regeneration:
+  // if the page comes out the same, Vercel doesn't spend ISR writes.
   const candidates = books.filter(b => b.favorite && b.amazonLink)
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' })
+  let seed = 0
+  for (const c of today) seed = (seed * 31 + c.charCodeAt(0)) >>> 0
+  const dailyRandom = () => {
+    seed = (seed + 0x6D2B79F5) >>> 0
+    let t = seed
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
   for (let i = candidates.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
+    const j = Math.floor(dailyRandom() * (i + 1))
     ;[candidates[i], candidates[j]] = [candidates[j], candidates[i]]
   }
   const amazonFavorites = candidates.slice(0, 4)
   return {
     props: { books, comics, corner, reading, orders, amazonFavorites },
-    revalidate: 60,
+    // Regenerates at most once an hour (was every minute)
+    revalidate: 3600,
   }
 }
