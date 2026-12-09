@@ -3,6 +3,60 @@ import Link from 'next/link'
 import { getBooks, getBook, getSeriesContext } from '../../lib/notion'
 import { Stars, Pill, SiteHeader, Newsletter, Footer } from '../../components/ui'
 
+// Sister site (Entre Letras y Matcha, Spanish).
+// Most reviews share the same slug on both sites. The button only shows when the
+// review is published there, checked against the sister site's sitemap.
+const SISTER_BASE = 'https://www.entreletrasymatcha.com'
+const SITE_BASE = 'https://www.readingwithmatcha.com'
+
+// Reviews whose slug differs between the two sites (RWM slug: ELYM slug)
+const SISTER_SLUG_EXCEPTIONS = {
+  'kiss-an-angel': 'besar-a-un-angel',
+  'shield-of-sparrows': 'shield-of-sparrow',
+}
+
+// The sitemap is read once and reused for a few minutes, so the build does not request it for every review.
+let sisterSlugsCache = { at: 0, promise: null }
+
+function getSisterReviewSlugs() {
+  const now = Date.now()
+  if (sisterSlugsCache.promise && now - sisterSlugsCache.at < 10 * 60 * 1000) return sisterSlugsCache.promise
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 5000)
+  const promise = fetch(`${SISTER_BASE}/sitemap.xml`, { signal: controller.signal })
+    .then(r => (r.ok ? r.text() : ''))
+    .then(xml => {
+      const slugs = new Set()
+      for (const m of xml.matchAll(/<loc>[^<]*\/resena\/([^<\/]+)<\/loc>/g)) slugs.add(m[1])
+      return slugs
+    })
+    .catch(() => new Set())
+    .finally(() => clearTimeout(timer))
+  sisterSlugsCache = { at: now, promise }
+  return promise
+}
+
+async function getSisterReviewUrl(slug) {
+  const sisterSlug = SISTER_SLUG_EXCEPTIONS[slug] || slug
+  const slugs = await getSisterReviewSlugs()
+  return slugs.has(sisterSlug) ? `${SISTER_BASE}/resena/${sisterSlug}` : null
+}
+
+function SisterReviewLink({ url }) {
+  return (
+    <a href={url} target="_blank" rel="noopener" hrefLang="es" lang="es"
+      style={{
+        display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: '0.75rem',
+        fontSize: 12, fontFamily: 'sans-serif', color: 'var(--text-accent)',
+        background: 'var(--bg-tag)', border: '1px solid var(--border)', borderRadius: 20,
+        padding: '4px 12px', textDecoration: 'none',
+      }}>
+      <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h7"/><path d="M9 3v2c0 4.418 -2.239 8 -5 8"/><path d="M5 9c0 2.144 2.952 3.908 6.7 4"/><path d="M12 20l4 -9l4 9"/><path d="M19.1 18h-6.2"/></svg>
+      Leer esta reseña en español
+    </a>
+  )
+}
+
 // Turns the plain text coming from Notion into real paragraphs.
 // Notion stores line breaks as \n and HTML collapses them, so they are split by hand.
 function Paragraphs({ text, style, gap = '1rem' }) {
@@ -123,7 +177,7 @@ function SeriesNav({ context }) {
   )
 }
 
-export default function BookDetail({ book, context }) {
+export default function BookDetail({ book, context, sisterUrl }) {
   if (!book) return <div className="container"><p>Not found</p></div>
 
   const tags = Array.isArray(book.tags) ? book.tags : (book.tags || '').split(',').map(t => t.trim()).filter(Boolean)
@@ -153,6 +207,8 @@ export default function BookDetail({ book, context }) {
         <meta property="og:description" content={seoDescription} />
         {book.cover && <meta property="og:image" content={book.cover} />}
         <meta name="twitter:card" content={book.cover ? 'summary_large_image' : 'summary'} />
+        {sisterUrl && <link rel="alternate" hrefLang="en" href={`${SITE_BASE}/resena/${book.slug}`} />}
+        {sisterUrl && <link rel="alternate" hrefLang="es" href={sisterUrl} />}
       </Head>
 
       <div className="container">
@@ -186,6 +242,7 @@ export default function BookDetail({ book, context }) {
                   {tags.map(t => <Pill key={t} bg="var(--bg-tag-dark)">{t}</Pill>)}
                 </div>
               )}
+              {sisterUrl && <div><SisterReviewLink url={sisterUrl} /></div>}
             </div>
           </div>
 
@@ -288,7 +345,14 @@ export async function getStaticProps({ params }) {
     context = null
   }
 
-  return { props: { book, context }, revalidate: 3600 }
+  let sisterUrl = null
+  try {
+    sisterUrl = await getSisterReviewUrl(book.slug || params.slug)
+  } catch (e) {
+    sisterUrl = null
+  }
+
+  return { props: { book, context, sisterUrl }, revalidate: 3600 }
 }
 
 // Simple line icons for the "Where to buy it?" buttons
