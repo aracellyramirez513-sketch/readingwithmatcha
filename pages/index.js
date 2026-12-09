@@ -729,7 +729,7 @@ const AMAZON_TAG = 'entreletrasym-20'
 const withTag = asin => `https://www.amazon.com/dp/${asin}?tag=${AMAZON_TAG}`
 
 const READING_GEAR = [
-  { name: 'Kindle Colorsoft', asin: 'B0CX8MT2M2', deal: true,
+  { name: 'Kindle Colorsoft', asin: 'B0CX8MT2M2', deal: false,
     line: 'Where I read every one of these stories, with the covers in color.' },
   { name: 'Clear case', asin: 'B0FHHJQ68J', deal: false,
     line: 'Protects it without hiding the pretty part, and shows off the stickers.' },
