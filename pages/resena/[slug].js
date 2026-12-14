@@ -336,7 +336,8 @@ export async function getStaticPaths() {
 
 export async function getStaticProps({ params }) {
   const book = await getBook(params.slug)
-  if (!book) return { notFound: true }
+  // Not live yet (future date): check again in an hour
+  if (!book) return { notFound: true, revalidate: 3600 }
 
   let context = null
   try {
@@ -352,7 +353,7 @@ export async function getStaticProps({ params }) {
     sisterUrl = null
   }
 
-  return { props: { book, context, sisterUrl }, revalidate: 3600 }
+  return { props: { book, context, sisterUrl }, revalidate: 86400 } // at most once a day (was every hour)
 }
 
 // Simple line icons for the "Where to buy it?" buttons

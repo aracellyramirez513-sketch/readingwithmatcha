@@ -241,8 +241,9 @@ export async function getStaticPaths() {
 
 export async function getStaticProps({ params }) {
   const order = await getOrder(params.slug)
-  if (!order) return { notFound: true }
-  return { props: { order }, revalidate: 3600 }
+  // Not live yet (future date): check again in an hour
+  if (!order) return { notFound: true, revalidate: 3600 }
+  return { props: { order }, revalidate: 86400 } // at most once a day (was every hour)
 }
 
 // Simple line icons for the store buttons
