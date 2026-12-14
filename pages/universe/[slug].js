@@ -159,9 +159,10 @@ export async function getStaticProps({ params }) {
     getUniverse(params.slug),
     getOrders(),
   ])
-  if (!universe) return { notFound: true }
+  // Not live yet (future date): check again in an hour
+  if (!universe) return { notFound: true, revalidate: 3600 }
 
   const seriesInUniverse = orders.filter(o => o.universeIds && o.universeIds.includes(universe.id))
 
-  return { props: { universe, seriesInUniverse }, revalidate: 3600 }
+  return { props: { universe, seriesInUniverse }, revalidate: 86400 } // at most once a day (was every hour)
 }

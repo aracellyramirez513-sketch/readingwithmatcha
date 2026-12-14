@@ -437,6 +437,7 @@ export async function getStaticPaths() {
 
 export async function getStaticProps({ params }) {
   const post = await getPost(params.slug)
-  if (!post) return { notFound: true }
-  return { props: { post }, revalidate: 3600 }
+  // Not live yet (future date): check again in an hour
+  if (!post) return { notFound: true, revalidate: 3600 }
+  return { props: { post }, revalidate: 86400 } // at most once a day (was every hour)
 }

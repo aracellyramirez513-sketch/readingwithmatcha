@@ -104,6 +104,7 @@ export async function getStaticPaths() {
 
 export async function getStaticProps({ params }) {
   const comic = await getComic(params.slug)
-  if (!comic) return { notFound: true }
-  return { props: { comic }, revalidate: 3600 }
+  // Not live yet (future date): check again in an hour
+  if (!comic) return { notFound: true, revalidate: 3600 }
+  return { props: { comic }, revalidate: 86400 } // at most once a day (was every hour)
 }
