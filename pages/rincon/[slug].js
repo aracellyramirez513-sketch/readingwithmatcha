@@ -8,6 +8,10 @@ const entryTypes = {
   'literary news':{ label: 'Literary news', color: '#3a6a7a', bg: '#e4f0f5', border: '#aacfda' },
   list:           { label: 'List',          color: '#5a7a50', bg: '#e8ede3', border: '#b0c8a0' },
   quote:          { label: 'Quote',         color: '#7a5080', bg: '#f0e8f5', border: '#c8aad4' },
+  // Book facts: glossaries, guides and bookish trivia
+  'book facts':   { label: 'Book facts',    color: '#8a5468', bg: '#f7eaef', border: '#dcb3c2' },
+  // Spoilers: thoughts and theories about a book, for those who already read it
+  spoilers:       { label: 'Spoilers',      color: '#9a4a2e', bg: '#f7e6dd', border: '#e2b8a4' },
 }
 
 const SITE = 'Reading with Matcha'
@@ -77,6 +81,25 @@ function buttonLabel(text, url) {
   if (!t || /^https?:\/\//i.test(t)) return storeLabel(url)
   return t
 }
+
+// Opening warnings (paragraphs starting with ⚠️) stay above the floating
+// cover; the cover sits next to the paragraphs that come after them.
+function splitWarnings(blocks) {
+  let i = 0
+  while (i < blocks.length && blocks[i].type === 'paragraph' && /^\s*⚠/.test(plainText(blocks[i].text))) i++
+  return { warnings: blocks.slice(0, i), rest: blocks.slice(i) }
+}
+
+// Small cover beside the introduction: on the right in Book facts,
+// on the left in Spoilers
+const sideCoverStyle = `
+.side-cover { float:right; width:150px; aspect-ratio:4/5; object-fit:cover; border-radius:8px; margin:4px 0 12px 18px; }
+.side-cover.left { float:left; margin:4px 18px 12px 0; }
+@media (max-width: 520px) {
+  .side-cover { width:110px; margin-left:14px; }
+  .side-cover.left { margin-left:0; margin-right:14px; }
+}
+`
 
 function splitImages(str) {
   return String(str || '').split('|').map(s => s.trim()).filter(Boolean)
@@ -237,9 +260,9 @@ function Block({ b, et, alt, italic, compact }) {
     }
     case 'heading_1':
     case 'heading_2':
-      return <h2 style={{ fontSize: 21, fontWeight: 700, color: 'var(--text-dark)', lineHeight: 1.3, margin: '1.75rem 0 0.75rem' }}><Text segs={b.text} et={et} /></h2>
+      return <h2 style={{ fontSize: 21, fontWeight: 700, color: 'var(--text-dark)', lineHeight: 1.3, margin: '1.75rem 0 0.75rem', clear: 'both' }}><Text segs={b.text} et={et} /></h2>
     case 'heading_3':
-      return <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-dark)', lineHeight: 1.3, margin: '1.5rem 0 0.5rem' }}><Text segs={b.text} et={et} /></h3>
+      return <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-dark)', lineHeight: 1.3, margin: '1.5rem 0 0.5rem', clear: 'both' }}><Text segs={b.text} et={et} /></h3>
     case 'image': {
       const caption = plainText(b.caption)
       return (
@@ -342,6 +365,8 @@ export default function CornerDetail({ post }) {
 
   const et = entryTypes[post.entryType] || entryTypes.reflection
   const isQuote = post.entryType === 'quote'
+  const isFacts = et.label === 'Book facts'
+  const isSpoiler = et.label === 'Spoilers'
   const blocks = Array.isArray(post.blocks) ? post.blocks : []
   const hasBody = blocks.length > 0
   const images = Array.isArray(post.images) ? post.images : splitImages(post.image)
@@ -354,7 +379,9 @@ export default function CornerDetail({ post }) {
 
   // The image grid on top only shows if the images are not already in the body
   const bodyHasImages = blocks.some(b => b.type === 'image')
-  const showGrid = images.length > 0 && !withCards && !bodyHasImages
+  // In Book facts and Spoilers the cover sits beside the introduction, not on top
+  const sideCover = (isFacts || isSpoiler) && images.length > 0 && hasBody && !bodyHasImages
+  const showGrid = images.length > 0 && !withCards && !bodyHasImages && !sideCover
 
   const pillLabel = withCards ? `${et.label} · ${numBooks} ${numBooks === 1 ? 'book' : 'books'}` : et.label
 
@@ -411,7 +438,22 @@ export default function CornerDetail({ post }) {
               </div>
               {list.closing.length > 0 && <Blocks blocks={list.closing} et={et} alt={post.title} />}
             </div>
-          ) : hasBody ? (
+          ) : sideCover ? (
+        <div style={{ background: et.bg, border: `1px solid ${et.border}`, borderLeft: `4px solid ${et.color}`, borderRadius: 12, padding: '1.5rem', overflow: 'hidden' }}>
+          <style>{sideCoverStyle}</style>
+          {(() => {
+            const { warnings, rest } = splitWarnings(blocks)
+            return (
+              <>
+                {warnings.length > 0 && <Blocks blocks={warnings} et={et} alt={post.title} />}
+                <img className={isSpoiler ? 'side-cover left' : 'side-cover'} src={images[0]} alt={`Cover of ${post.title}`}
+                  style={{ border: `1px solid ${et.border}` }} />
+                <Blocks blocks={rest} et={et} alt={post.title} />
+              </>
+            )
+          })()}
+        </div>
+      ) : hasBody ? (
             <div style={{ background: et.bg, border: `1px solid ${et.border}`, borderLeft: `4px solid ${et.color}`, borderRadius: 12, padding: '1.5rem' }}>
               <Blocks blocks={blocks} et={et} alt={post.title} italic={isQuote} />
             </div>
