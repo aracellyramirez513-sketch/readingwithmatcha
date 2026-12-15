@@ -9,6 +9,10 @@ const entryTypes = {
   'literary news':{ label: 'Literary news',  color: '#3a6a7a', bg: '#e4f0f5', border: '#aacfda' },
   list:          { label: 'List',             color: '#5a7a50', bg: '#e8ede3', border: '#b0c8a0' },
   quote:         { label: 'Quote',            color: '#7a5080', bg: '#f0e8f5', border: '#c8aad4' },
+  // Book facts: glossaries, guides and bookish trivia
+  'book facts':  { label: 'Book facts',       color: '#8a5468', bg: '#f7eaef', border: '#dcb3c2' },
+  // Spoilers: thoughts and theories about a book, for those who already read it
+  spoilers:      { label: 'Spoilers',         color: '#9a4a2e', bg: '#f7e6dd', border: '#e2b8a4' },
 }
 const comicTypes = { manga: 'Manga', manhwa: 'Manhwa', manhua: 'Manhua', comic: 'Comic' }
 const statusColors = {
@@ -74,6 +78,8 @@ const cornerFilterColors = {
   'literary news': { bg: '#e4f0f5', color: '#3a6a7a' },
   'list':          { bg: '#e8ede3', color: '#5a7a50' },
   'quote':         { bg: '#f0e8f5', color: '#7a5080' },
+  'book facts':    { bg: '#f7eaef', color: '#8a5468' },
+  'spoilers':      { bg: '#f7e6dd', color: '#9a4a2e' },
 }
 const cornerFilterFallback = { bg: '#f5ede4', color: '#7a6a50' }
 
