@@ -1,6 +1,7 @@
 import '../styles/globals.css'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
+import { Analytics } from '@vercel/analytics/next'
 
 // Official address of the site, always with www.
 const SITE_URL = 'https://www.readingwithmatcha.com'
@@ -26,6 +27,7 @@ export default function App({ Component, pageProps }) {
         {sisterUrl && <link rel="alternate" hrefLang="es" href={sisterUrl} key="hreflang-es" />}
       </Head>
       <Component {...pageProps} />
+      <Analytics />
     </>
   )
 }
