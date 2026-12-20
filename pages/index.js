@@ -2,6 +2,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useState, useMemo, useEffect } from 'react'
 import { getAll } from '../lib/notion'
+import { getSisterUrl } from '../lib/sitioHermano'
 import { Stars, Pill, SiteHeader, Profile, Sidebar, Newsletter, Footer } from '../components/ui'
 
 const entryTypes = {
@@ -836,7 +837,7 @@ export async function getStaticProps() {
   }
   const amazonFavorites = candidates.slice(0, 4)
   return {
-    props: { books, comics, corner, reading, orders, amazonFavorites },
+    props: { books, comics, corner, reading, orders, amazonFavorites, sisterUrl: await getSisterUrl('/') },
     // Regenerates at most once an hour (was every minute)
     revalidate: 3600,
   }
