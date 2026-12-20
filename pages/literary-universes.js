@@ -1,6 +1,7 @@
 import Head from 'next/head'
 import Link from 'next/link'
 import { getUniverses, getOrders } from '../lib/notion'
+import { getSisterUrl } from '../lib/sitioHermano'
 import { SiteHeader, Newsletter, Footer } from '../components/ui'
 
 export default function LiteraryUniverses({ universes }) {
@@ -125,5 +126,6 @@ export async function getStaticProps() {
     return { ...u, numSeries: seriesInUniverse.length }
   })
 
-  return { props: { universes: universesEnriched }, revalidate: 3600 }
+  const sisterUrl = await getSisterUrl('/literary-universes')
+  return { props: { universes: universesEnriched, sisterUrl }, revalidate: 3600 }
 }
