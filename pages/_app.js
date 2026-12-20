@@ -12,11 +12,18 @@ export default function App({ Component, pageProps }) {
   const path = (router.asPath || '/').split(/[?#]/)[0]
   const canonical = SITE_URL + (path === '/' ? '/' : path.replace(/\/+$/, ''))
 
+  // Spanish version of this page on Entre Letras y Matcha, if there is one.
+  // Each page's getStaticProps finds it with getSisterUrl (lib/sitioHermano.js).
+  // This tells Google they are the same page in two languages, not copies.
+  const sisterUrl = pageProps && pageProps.sisterUrl
+
   return (
     <>
       <Head>
         <link rel="canonical" href={canonical} key="canonical" />
         <meta property="og:url" content={canonical} key="og:url" />
+        {sisterUrl && <link rel="alternate" hrefLang="en" href={canonical} key="hreflang-en" />}
+        {sisterUrl && <link rel="alternate" hrefLang="es" href={sisterUrl} key="hreflang-es" />}
       </Head>
       <Component {...pageProps} />
     </>
