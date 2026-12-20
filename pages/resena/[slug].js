@@ -2,45 +2,10 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { getBooks, getBook, getSeriesContext } from '../../lib/notion'
 import { Stars, Pill, SiteHeader, Newsletter, Footer } from '../../components/ui'
+import { getSisterUrl } from '../../lib/sitioHermano'
 
-// Sister site (Entre Letras y Matcha, Spanish).
-// Most reviews share the same slug on both sites. The button only shows when the
-// review is published there, checked against the sister site's sitemap.
-const SISTER_BASE = 'https://www.entreletrasymatcha.com'
-const SITE_BASE = 'https://www.readingwithmatcha.com'
-
-// Reviews whose slug differs between the two sites (RWM slug: ELYM slug)
-const SISTER_SLUG_EXCEPTIONS = {
-  'kiss-an-angel': 'besar-a-un-angel',
-  'shield-of-sparrows': 'shield-of-sparrow',
-}
-
-// The sitemap is read once and reused for a few minutes, so the build does not request it for every review.
-let sisterSlugsCache = { at: 0, promise: null }
-
-function getSisterReviewSlugs() {
-  const now = Date.now()
-  if (sisterSlugsCache.promise && now - sisterSlugsCache.at < 10 * 60 * 1000) return sisterSlugsCache.promise
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 5000)
-  const promise = fetch(`${SISTER_BASE}/sitemap.xml`, { signal: controller.signal })
-    .then(r => (r.ok ? r.text() : ''))
-    .then(xml => {
-      const slugs = new Set()
-      for (const m of xml.matchAll(/<loc>[^<]*\/resena\/([^<\/]+)<\/loc>/g)) slugs.add(m[1])
-      return slugs
-    })
-    .catch(() => new Set())
-    .finally(() => clearTimeout(timer))
-  sisterSlugsCache = { at: now, promise }
-  return promise
-}
-
-async function getSisterReviewUrl(slug) {
-  const sisterSlug = SISTER_SLUG_EXCEPTIONS[slug] || slug
-  const slugs = await getSisterReviewSlugs()
-  return slugs.has(sisterSlug) ? `${SISTER_BASE}/resena/${sisterSlug}` : null
-}
+// Spanish version on Entre Letras y Matcha: found with getSisterUrl
+// (lib/sitioHermano.js). The hreflang tags are added in _app.js.
 
 function SisterReviewLink({ url }) {
   return (
@@ -207,8 +172,6 @@ export default function BookDetail({ book, context, sisterUrl }) {
         <meta property="og:description" content={seoDescription} />
         {book.cover && <meta property="og:image" content={book.cover} />}
         <meta name="twitter:card" content={book.cover ? 'summary_large_image' : 'summary'} />
-        {sisterUrl && <link rel="alternate" hrefLang="en" href={`${SITE_BASE}/resena/${book.slug}`} />}
-        {sisterUrl && <link rel="alternate" hrefLang="es" href={sisterUrl} />}
       </Head>
 
       <div className="container">
@@ -346,12 +309,7 @@ export async function getStaticProps({ params }) {
     context = null
   }
 
-  let sisterUrl = null
-  try {
-    sisterUrl = await getSisterReviewUrl(book.slug || params.slug)
-  } catch (e) {
-    sisterUrl = null
-  }
+  const sisterUrl = await getSisterUrl(`/resena/${params.slug}`)
 
   return { props: { book, context, sisterUrl }, revalidate: 86400 } // at most once a day (was every hour)
 }
