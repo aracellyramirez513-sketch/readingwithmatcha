@@ -1,6 +1,7 @@
 import Head from 'next/head'
 import Link from 'next/link'
 import { getUniverses, getUniverse, getOrders } from '../../lib/notion'
+import { getSisterUrl } from '../../lib/sitioHermano'
 import { Pill, SiteHeader, Newsletter, Footer } from '../../components/ui'
 
 export default function UniverseDetail({ universe, seriesInUniverse }) {
@@ -164,5 +165,6 @@ export async function getStaticProps({ params }) {
 
   const seriesInUniverse = orders.filter(o => o.universeIds && o.universeIds.includes(universe.id))
 
-  return { props: { universe, seriesInUniverse }, revalidate: 86400 } // at most once a day (was every hour)
+  const sisterUrl = await getSisterUrl(`/universe/${params.slug}`)
+  return { props: { universe, seriesInUniverse, sisterUrl }, revalidate: 86400 } // at most once a day (was every hour)
 }
