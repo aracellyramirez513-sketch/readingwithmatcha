@@ -1,6 +1,7 @@
 import Head from 'next/head'
 import Link from 'next/link'
 import { getOrders, getOrder } from '../../lib/notion'
+import { getSisterUrl } from '../../lib/sitioHermano'
 import { Pill, SiteHeader, Newsletter, Footer } from '../../components/ui'
 
 const orderTypeInfo = {
@@ -243,7 +244,8 @@ export async function getStaticProps({ params }) {
   const order = await getOrder(params.slug)
   // Not live yet (future date): check again in an hour
   if (!order) return { notFound: true, revalidate: 3600 }
-  return { props: { order }, revalidate: 86400 } // at most once a day (was every hour)
+  const sisterUrl = await getSisterUrl(`/orden/${params.slug}`)
+  return { props: { order, sisterUrl }, revalidate: 86400 } // at most once a day (was every hour)
 }
 
 // Simple line icons for the store buttons
