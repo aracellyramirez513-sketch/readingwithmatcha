@@ -1,6 +1,7 @@
 import Head from 'next/head'
 import Link from 'next/link'
 import { getCorner, getPost } from '../../lib/notion'
+import { getSisterUrl } from '../../lib/sitioHermano'
 import { Pill, SiteHeader, Newsletter, Footer } from '../../components/ui'
 
 const entryTypes = {
@@ -481,5 +482,6 @@ export async function getStaticProps({ params }) {
   const post = await getPost(params.slug)
   // Not live yet (future date): check again in an hour
   if (!post) return { notFound: true, revalidate: 3600 }
-  return { props: { post }, revalidate: 86400 } // at most once a day (was every hour)
+  const sisterUrl = await getSisterUrl(`/rincon/${params.slug}`)
+  return { props: { post, sisterUrl }, revalidate: 86400 } // at most once a day (was every hour)
 }
